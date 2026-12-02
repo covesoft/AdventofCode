@@ -197,7 +197,31 @@ def maximize_robot_steps3(program: str) -> int:
 
     return distance_traveled
 
+def maximize_robot_steps4(program: str) -> int:
+    """Return the distance traveled using greedy waypoint selection."""
+    from collections import Counter
+    color_counts = Counter(program)
+    current_color = "r"
+    distance_traveled = 0
 
+    while color_counts:
+        next_color = max(
+            color_counts,
+            key=lambda color: distance_to_next_color(
+                current_color, color
+            )
+        )
+
+        count = color_counts.pop(next_color)
+
+        distance_traveled += distance_to_next_color(
+            current_color, next_color
+        )
+        distance_traveled += (count - 1) * len(SEQUENCE)
+
+        current_color = next_color
+
+    return distance_traveled
 
 def run_tests():
     test_cases = [
@@ -226,7 +250,33 @@ def run_tests():
 
     print(f"All {len(test_cases)+4} tests passed.")
 
+def run_tests_part_b():
+    test_cases = [
+        ("rybryb", 32),
+        ("vrvbvg", 33),
+        ("groovyyoyo", 55),
+        ("roygbvroygbvroygbv", 103),
+        ("", 0),
+        ("r", 6),
+        ("rr", 12),
+        ("vvvvvv", 35),
+    ]
 
+    for program, expected in test_cases:
+        for solver in (
+            maximize_robot_steps,
+            maximize_robot_steps2,
+            maximize_robot_steps3,
+            maximize_robot_steps4
+        ):
+            actual = solver(program)
+
+            assert actual == expected, (
+                f"{solver.__name__}({program!r}): "
+                f"expected {expected}, got {actual}"
+            )
+
+    print("All Part B tests passed.")
 
 if __name__ == "__main__":
     print("Advent of Code 2026 - Day 2")
@@ -234,12 +284,13 @@ if __name__ == "__main__":
     #program = "obbvbroygbv"*10  # Example program for testing
     print(f"Loaded robot's program, length: {len(program)}")
     run_tests()
+    run_tests_part_b()
 
     # Part A: Count the number of steps the robot takes based on the input program
     total_steps = count_robot_pacing(program)
     print(f"Part A: Total steps taken by the robot: {total_steps}")
 
     # Part B: Count the maximized number of steps the robot takes based on the input program
-    expanded_steps = maximize_robot_steps3(program)
+    expanded_steps = maximize_robot_steps4(program)
     print(f"Part B: Maximized steps taken by the robot: {expanded_steps}")
 ### EOF ###
