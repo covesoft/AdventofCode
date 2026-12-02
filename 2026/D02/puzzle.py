@@ -168,6 +168,37 @@ def maximize_robot_steps2(program):
     #print(color_counts)
     return distance_traveled
 
+
+def maximize_robot_steps3(program: str) -> int:
+    """Return the distance traveled using greedy waypoint selection."""
+    from collections import Counter
+    color_counts = Counter(program)
+    current_color = "r"
+    distance_traveled = 0
+
+    while color_counts:
+        next_color = max(
+            color_counts,
+            key=lambda color: distance_to_next_color(
+                current_color, color
+            )
+        )
+
+        distance_traveled += distance_to_next_color(
+            current_color, next_color
+        )
+
+        color_counts[next_color] -= 1
+
+        if color_counts[next_color] == 0:
+            del color_counts[next_color]
+
+        current_color = next_color
+
+    return distance_traveled
+
+
+
 def run_tests():
     test_cases = [
         ("obbvb", 16),
@@ -209,6 +240,6 @@ if __name__ == "__main__":
     print(f"Part A: Total steps taken by the robot: {total_steps}")
 
     # Part B: Count the maximized number of steps the robot takes based on the input program
-    expanded_steps = maximize_robot_steps2(program)
+    expanded_steps = maximize_robot_steps3(program)
     print(f"Part B: Maximized steps taken by the robot: {expanded_steps}")
 ### EOF ###
