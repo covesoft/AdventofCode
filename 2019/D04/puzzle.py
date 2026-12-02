@@ -74,6 +74,14 @@ def is_valid_passcode_B2(passcode):
 
     return never_decreases and has_exact_double
 
+def is_valid_passcode_B3(passcode):
+    from collections import Counter
+    digits = str(passcode)
+
+    return (
+        list(digits) == sorted(digits)
+        and 2 in Counter(digits).values()
+    )
 
 
 def find_valid_passcodes(start, end, ruleset='A'):
