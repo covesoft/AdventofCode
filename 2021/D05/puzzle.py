@@ -2,6 +2,7 @@
 # Hydrothermal Venture
 
 from pathlib import Path
+from collections import Counter
 
 # Constants and type aliases
 
@@ -36,18 +37,34 @@ def load_input() -> list[Line]:
 
 def is_straight(line: Line) -> bool:
     """Determine whether a line is horizontal or vertical."""
-    raise NotImplementedError
+    (x1, y1), (x2, y2) = line
+    return x1 == x2 or y1 == y2
 
 
 def get_points_A(line: Line) -> list[Point]:
     """Return all points along a horizontal or vertical line."""
-    raise NotImplementedError
+    (x1, y1), (x2, y2) = line
+
+    if y1 == y2:
+        # Horizontal: x changes, y remains constant.
+        step = 1 if x2 >= x1 else -1
+        return [(x, y1) for x in range(x1, x2 + step, step)]
+
+    if x1 == x2:
+        # Vertical: y changes, x remains constant.
+        step = 1 if y2 >= y1 else -1
+        return [(x1, y) for y in range(y1, y2 + step, step)]
+
+    raise ValueError("Line must be horizontal or vertical.")
 
 
 def count_overlaps(vents: VentMap) -> int:
     """Count points covered by at least two vent lines."""
-    raise NotImplementedError
-
+    return sum(count >= OVERLAP_THRESHOLD for count in vents.values())
+    return sum(
+        1 for count in vents.values()
+        if count >= OVERLAP_THRESHOLD
+    )
 
 # Part A
 
@@ -55,22 +72,68 @@ def solve_A(lines: list[Line]) -> int:
     """Count overlapping horizontal and vertical vent lines."""
     vents: VentMap = {}
 
-    raise NotImplementedError
+    # Identify eligible lines.
+    straight_lines: list[Line] = [
+        line for line in lines if is_straight(line)
+    ]
 
+    # Visit every point along each eligible line.
+    for line in straight_lines:
+        points: list[Point] = get_points_A(line)
 
-# Part B
+        # Update the dictionary for each visited point.
+        for point in points:
+            vents[point] = vents.get(point, 0) + 1
+
+    # Count coordinates meeting the overlap threshold.
+    answer = count_overlaps(vents)
+    return answer
+
+    # Alternative functional implementation (unreachable).
+    return count_overlaps(Counter(point for line in lines if is_straight(line) for point in get_points_A(line)))
+    return count_overlaps(
+    Counter(
+        point
+        for line in lines
+        if is_straight(line)
+        for point in get_points_A(line)
+    )
+)
 
 def get_points_B(line: Line) -> list[Point]:
     """Return all points along a line according to Part B rules."""
-    raise NotImplementedError
+    (x1, y1), (x2, y2) = line
+
+    # Reuse Part A for horizontal and vertical lines.
+    if is_straight(line):
+        return get_points_A(line)
+
+    # Diagonal (45-degree)
+    steps = abs(x2 - x1)
+
+    x_step = 1 if x2 > x1 else -1
+    y_step = 1 if y2 > y1 else -1
+
+    points: list[Point] = []
+    x, y = x1, y1
+
+    for _ in range(steps + 1):
+        points.append((x, y))
+        x += x_step
+        y += y_step
+
+    return points
 
 
 def solve_B(lines: list[Line]) -> int:
     """Count overlapping vent lines according to Part B rules."""
-    vents: VentMap = {}
-
-    raise NotImplementedError
-
+    return count_overlaps(
+        Counter(
+            point
+            for line in lines
+            for point in get_points_B(line)
+        )
+    )
 
 # Testing
 
@@ -282,6 +345,25 @@ def run_tests_B() -> None:
     ]) == 4
 
     # Add rule-specific tests after reading Part B.
+    # Southeast
+    assert get_points_B(((1, 1), (3, 3))) == [
+        (1, 1), (2, 2), (3, 3)
+    ]
+
+    # Northwest
+    assert get_points_B(((3, 3), (1, 1))) == [
+        (3, 3), (2, 2), (1, 1)
+    ]
+
+    # Northeast
+    assert get_points_B(((1, 3), (3, 1))) == [
+        (1, 3), (2, 2), (3, 1)
+    ]
+
+    # Southwest
+    assert get_points_B(((3, 1), (1, 3))) == [
+        (3, 1), (2, 2), (1, 3)
+    ]
 
     # Input immutability
     assert lines == parse_input(TEST_DATA)
@@ -298,18 +380,18 @@ def main() -> None:
 
     run_tests_parser()
 
-    # run_tests_is_straight()
-    # run_tests_get_points_A()
-    # run_tests_count_overlaps()
+    run_tests_is_straight()
+    run_tests_get_points_A()
+    run_tests_count_overlaps()
 
-    # run_tests_A()
-    # reportA = solve_A(lines)
-    # print(f"Part A: {reportA}")
+    run_tests_A()
+    reportA = solve_A(lines)
+    print(f"Part A: {reportA}")
 
-    # run_tests_get_points_B()
-    # run_tests_B()
-    # reportB = solve_B(lines)
-    # print(f"Part B: {reportB}")
+    run_tests_get_points_B()
+    run_tests_B()
+    reportB = solve_B(lines)
+    print(f"Part B: {reportB}")
 
 
 if __name__ == "__main__":
