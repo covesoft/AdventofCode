@@ -234,7 +234,7 @@ def run_tests_A() -> None:
 
 
 def main() -> None:
-    print("Advent of Code 2020-17")
+    print("Advent of Code 2020-D17")
 
     data = load_input()
     print(f"Loaded initial slice: {len(data[0])} x {len(data)}")
