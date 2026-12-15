@@ -59,34 +59,77 @@ def parse_chunks(line: str) -> tuple[str | None, str]:
 
 # Part A
 
-def score_corrupted_line(line: str) -> int:
+def score_corrupted_line_1(line: str) -> int:
     """Return the syntax error score of one line, or zero."""
+    """ 	illegal          	missing
+Complete	None	            Empty string
+Corrupted	A closing character	Empty string
+Incomplete	None	            Non-empty string"""
     illegal, missing = parse_chunks(line)
-    print(line, illegal, missing, sep=" <==> ")
+    if illegal:
+        #print("This line is illegal!")
+        return CORRUPTION_SCORES[illegal]
+    #print("Let us inspect", line, illegal, missing, sep=" <==> ")
     if not missing:
-        return 0
-    return CORRUPTION_SCORES[missing[0]]
+        #print("bad!!")
+        return 0 # Guard against empty list
+    return 0 # CORRUPTION_SCORES[missing[0]]
+
+def score_corrupted_line(line: str) -> int:
+    """Return the syntax error score of the first illegal closing character.
+
+    Complete and incomplete lines receive a score of zero.
+    """
+    illegal_char, _ = parse_chunks(line)
+
+    # Only corrupted lines contribute to the syntax error score.
+    if illegal_char is not None:
+        return CORRUPTION_SCORES[illegal_char]
+
+    return 0
+
 
 def solve_A(data: list[str]) -> int:
     """Return the total syntax error score."""
-    raise NotImplementedError
+    # Remove the incomplete lines
+    # Score the remaining, corrupted, lines
+    # Part A's answer is the sum
+    return sum(score_corrupted_line(line) for line in data)
 
 
-# Part B
+# Part B ------------------------------------------------------------
 
 def score_completion(missing_chars: str) -> int:
-    """Return the autocomplete score of a completion string."""
-    raise NotImplementedError
+    """Calculate the autocomplete score of a completion string.
+
+    Process each closing character in order, multiplying the
+    accumulated score by five before adding its character value.
+    """
+    score = 0
+
+    for char in missing_chars:
+        score = score * 5 + COMPLETION_SCORES[char]
+
+    return score
 
 
 def get_completion_scores(data: list[str]) -> list[int]:
     """Collect autocomplete scores for incomplete, non-corrupted lines."""
-    raise NotImplementedError
+    output = []
+    for line in data:
+        _, missing_chars = parse_chunks(line)
+        if missing_chars:
+            output.append(score_completion(missing_chars))
+    return output
 
 
 def solve_B(data: list[str]) -> int:
     """Return the middle autocomplete score."""
-    raise NotImplementedError
+    scores = get_completion_scores(data)
+    middle_index = len(scores) // 2 + 0
+    # print(f"Of {len(scores)} scores, I'm pulling #{middle_index}.")
+    scores.sort()
+    return scores[middle_index]
 
 
 # Testing
@@ -120,6 +163,15 @@ def run_tests_parser() -> None:
     print('Parser tests passed.')
 
 
+def run_early_tests() -> None:
+    tests = [
+        ( "([])", 0 ),
+        ( "([", 0 ),
+        ( "([)]", 3 )
+    ]
+    for line, expected in tests:
+        print(f"\nYou should get {expected} For the line:\n{line}\nBut you get: {score_corrupted_line(line)}")
+
 def run_tests_A() -> None:
     """Test syntax error scoring."""
     assert score_corrupted_line('([])') == 0
@@ -151,13 +203,14 @@ def main() -> None:
     print(f'Loaded {len(data)} lines.')
 
     # Part A
+    # run_early_tests()
     run_tests_A()
-    # reportA = solve_A(data)
-    # print(f'Part A: {reportA}')
+    reportA = solve_A(data)
+    print(f'Part A: {reportA}')
 
-    # run_tests_B()
-    # reportB = solve_B(data)
-    # print(f'Part B: {reportB}')
+    run_tests_B()
+    reportB = solve_B(data)
+    print(f'Part B: {reportB}')
 
 
 if __name__ == '__main__':
