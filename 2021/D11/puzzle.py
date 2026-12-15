@@ -12,6 +12,10 @@ DIRECTIONS: tuple[Coordinate, ...] = (
 )
 
 PART_A_STEPS = 100
+FLASH_THRESHOLD = 9 # Greater than this Flashes
+FLASH_GROWTH = 1 # per step
+FLASH_RADIANCE = 1 # diagonal increase
+FLASH_RESET = 0
 
 def parse_input(data: str) -> Grid:
     """Parse a rectangular grid of single-digit energy levels."""
@@ -87,15 +91,73 @@ class OctopusGrid:
 
     def step(self) -> int:
         """Advance one generation, update counters, and return new flashes."""
-        flashed = 0
-        for row in self._grid:
-            for cell in row:
-                pass
-        
+        flashed_cells: set[Coordinate] = set()
+
+        # 1. Growth Phase - advance every cell
+        for y in range(self.height):
+            for x in range(self.width):
+                self.set_cell(x, y, self.get_cell(x, y) + FLASH_GROWTH)
+
+        # 2. Process Flashing Octopi
+        for row_id in range(self.height):
+            for col_id in range(self.width):
+                cell = self.get_cell(col_id, row_id)
+                if cell > FLASH_THRESHOLD: # 10 and above
+                    flashed_cells.add((col_id, row_id))
+
+        unhandled = flashed_cells.copy()
+
+        while unhandled:
+            x, y = unhandled.pop()
+            # Increment the neighbors:
+            for neighbor in self.get_neighbors(x,y):
+                nx, ny = neighbor
+                octopus = self.get_cell(nx,ny) + FLASH_RADIANCE
+                self.set_cell(nx,ny, octopus)
+                # Did they too flash?
+                if octopus > FLASH_THRESHOLD and neighbor not in flashed_cells:
+                    flashed_cells.add(neighbor)
+                    unhandled.add(neighbor)
+
+
+        # 3. Finally, set flashed octopi to zero
+        for spent in flashed_cells:
+            self.set_cell(*spent, FLASH_RESET)
+
+        new_flashes = len(flashed_cells)
+
+        # 4. Update state
+        self._generation += 1 # one step complete
+        self._total_flashes += new_flashes
+
+        return new_flashes
+
 
     def run(self, steps: int) -> int:
         """Advance the requested number of steps and return flashes during them."""
-        raise NotImplementedError
+        flashes: int = 0
+        for turn in range(steps):
+            flashes += self.step()
+        return flashes
+
+
+    # Part B --------------------------------------------------------
+    def uniform_energy(self) -> int | None:
+        """Return the common energy level if all cells agree."""
+        energy = self.get_cell(0, 0)
+
+        if all(cell == energy for row in self._grid for cell in row):
+            return energy
+
+        return None
+
+    def is_synchronized(self) -> bool:
+        """Return whether all octopuses are at their reset energy."""
+        return all(
+            cell == FLASH_RESET
+            for row in self._grid
+            for cell in row
+        )
 
 
 # Part A
@@ -105,6 +167,19 @@ def solve_A(data: Grid) -> int:
     octopi = OctopusGrid(data)
     octopi.run(PART_A_STEPS)
     return octopi.total_flashes
+
+def solve_B(data: Grid) -> int: # What turn first has a simultaneous flash?
+    """Return the turn number that (first) produces a full-grid flash."""
+    octopi = OctopusGrid(data)
+    MAX_LOOPS = 10_000
+
+    while octopi.generation < MAX_LOOPS:
+        octopi.step()
+        if octopi.is_synchronized():
+            #print(f"Synchronized after turn {octopi.generation}.")
+            return octopi.generation #break
+    return 0 # Failed
+
 
 
 # Testing
@@ -187,6 +262,13 @@ def run_tests_A() -> None:
     print('Part A tests passed.')
 
 
+def run_tests_B() -> None:
+    """Test the first synchronized flash against the official example."""
+    data = parse_input(TEST_DATA)
+    assert solve_B(data) == 195
+    assert data == parse_input(TEST_DATA)
+    print('Part B tests passed.')
+
 def main() -> None:
     print('Advent of Code 2021-11')
     run_tests_parser()
@@ -195,12 +277,16 @@ def main() -> None:
     print(f'Loaded a {grid.width} x {grid.height} grid of octopi.')
     del grid
 
-    # Enable these as the corresponding methods are implemented.
-    # run_tests_step()
-    # run_tests_A()
-    # reportA = solve_A(data)
-    # print(f'Part A: {reportA}')
+    # Part A
+    run_tests_step()
+    run_tests_A()
+    reportA = solve_A(data)
+    print(f'Part A: {reportA}')
 
+    # Part B
+    run_tests_B()
+    reportB = solve_B(data)
+    print(f'Part B: {reportB}')
 
 if __name__ == '__main__':
     main()
